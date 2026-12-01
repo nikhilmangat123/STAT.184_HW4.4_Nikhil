@@ -1,0 +1,700 @@
+---
+title: "Reproducible Data Analysis Report"
+subtitle: "Stat 184"
+author: "Nikhil"
+date: "Nov. 20, 2026"
+date-modified: now
+format: 
+  pdf: 
+    toc: false
+    number-sections: true
+    number-depth: 5
+    fig-align: center
+    cap-location: top
+    geometry: 
+      - top=1in
+      - left=1in
+      - right=1in
+      - bottom=1in
+    colorlinks: true
+execute: 
+  echo: false
+  warning: false
+---
+
+```{r}
+#| label: setup
+
+# Load Packages ----
+library(tidyverse)
+library(knitr)
+library(kableExtra)
+library(patchwork)
+library(tinytex)
+
+# Set Color Palette ----
+psuPalette <- c("#1E407C", "#BC204B", "#3EA39E", "#E98300",
+                "#999999", "#AC8DCE", "#F2665E", "#99CC00")
+```
+
+# Diamonds Table of Statistics {#sec-diamonds}
+
+The diamonds data from the `{ggplot2}` package records just under 54,000 round cut diamonds. Each diamond has three physical dimensions measured in millimeters: length, width, and depth. In this section I look at each of those three dimensions broken down by clarity, which grades how free a diamond is of internal flaws. Clarity runs from I1, the worst, to IF, the best. I wanted to see whether better clarity comes with a different size, or whether the two are unrelated.
+
+Any diamond with a recorded dimension of zero was removed before computing the statistics
+
+```{r}
+#| label: diamondsWrangle
+
+# Load Data ----
+data(diamonds)
+
+# Summarize Length by Clarity ----
+lengthStats <- diamonds |>
+  filter_out(x == 0) |> # Remove diamonds with a recorded length of zero
+  select(clarity, x) |>
+  group_by(clarity) |>
+  summarize(
+    count = length(x),
+    min = min(x),
+    quint1 = quantile(x, probs = 0.2),
+    quint2 = quantile(x, probs = 0.4),
+    median = median(x),
+    quint3 = quantile(x, probs = 0.6),
+    quint4 = quantile(x, probs = 0.8),
+    max = max(x),
+    SAM = mean(x),
+    SASD = sd(x),
+    .groups = "drop"
+  )
+
+# Summarize Width by Clarity ----
+widthStats <- diamonds |>
+  filter_out(y == 0) |> # Remove diamonds with a recorded width of zero
+  select(clarity, y) |>
+  group_by(clarity) |>
+  summarize(
+    count = length(y),
+    min = min(y),
+    quint1 = quantile(y, probs = 0.2),
+    quint2 = quantile(y, probs = 0.4),
+    median = median(y),
+    quint3 = quantile(y, probs = 0.6),
+    quint4 = quantile(y, probs = 0.8),
+    max = max(y),
+    SAM = mean(y),
+    SASD = sd(y),
+    .groups = "drop"
+  )
+
+# Summarize Depth by Clarity ----
+depthStats <- diamonds |>
+  filter_out(z == 0) |> # Remove diamonds with a recorded depth of zero
+  select(clarity, z) |>
+  group_by(clarity) |>
+  summarize(
+    count = length(z),
+    min = min(z),
+    quint1 = quantile(z, probs = 0.2),
+    quint2 = quantile(z, probs = 0.4),
+    median = median(z),
+    quint3 = quantile(z, probs = 0.6),
+    quint4 = quantile(z, probs = 0.8),
+    max = max(z),
+    SAM = mean(z),
+    SASD = sd(z),
+    .groups = "drop"
+  )
+```
+
+## Length
+
+@tbl-length gives the descriptive statistics for diamond length by clarity. The counts are very uneven across clarity levels, so the groups are not comparable in size. The median length generally decreases as clarity improves, which is the opposite of what I expected. The spread, measured by the standard deviation, also tells us the clarity levels overlap a lot, so length alone would infact not tell you much about a diamond's clarity.
+
+```{r}
+#| label: tbl-length
+#| tbl-cap: "Descriptive Statistics of Diamond Length by Clarity"
+#| tbl-pos: H
+#| html-table-processing: none
+
+# Make Length Table ----
+lengthStats |>
+  kable(
+    digits = 2,
+    col.names = c("Clarity", "Freq.", "Min", "20%-tile", "40%-tile",
+                  "Median", "60%-tile", "80%-tile", "Max", "SAM", "SASD"),
+    format.args = list(big.mark = ","),
+    align = "lcccccccccc"
+  ) |>
+  kable_classic(lightable_options = "striped") |>
+  add_footnote(
+    label = c("Length was measured in millimeters."),
+    notation = "none",
+    threeparttable = TRUE
+  )
+```
+
+## Width
+
+@tbl-width shows the same statistics for width. Width tracks length closely, which makes sense for a round cut diamond since the two should be nearly equal. The maximum value is far larger than the rest of the distribution and is almost certainly a recording error rather than a real diamond.
+
+```{r}
+#| label: tbl-width
+#| tbl-cap: "Descriptive Statistics of Diamond Width by Clarity"
+#| tbl-pos: H
+#| html-table-processing: none
+
+# Make Width Table ----
+widthStats |>
+  kable(
+    digits = 2,
+    col.names = c("Clarity", "Freq.", "Min", "20%-tile", "40%-tile",
+                  "Median", "60%-tile", "80%-tile", "Max", "SAM", "SASD"),
+    format.args = list(big.mark = ","),
+    align = "lcccccccccc"
+  ) |>
+  kable_classic(lightable_options = "striped") |>
+  add_footnote(
+    label = c("Width was measured in millimeters."),
+    notation = "none",
+    threeparttable = TRUE
+  )
+```
+
+## Depth
+
+@tbl-depth gives the statistics for depth. Depth runs smaller than both length and width across every clarity level, which is expected since a round cut diamond is wider than it is tall.
+
+```{r}
+#| label: tbl-depth
+#| tbl-cap: "Descriptive Statistics of Diamond Depth by Clarity"
+#| tbl-pos: H
+#| html-table-processing: none
+
+# Make Depth Table ----
+depthStats |>
+  kable(
+    digits = 2,
+    col.names = c("Clarity", "Freq.", "Min", "20%-tile", "40%-tile",
+                  "Median", "60%-tile", "80%-tile", "Max", "SAM", "SASD"),
+    format.args = list(big.mark = ","),
+    align = "lcccccccccc"
+  ) |>
+  kable_classic(lightable_options = "striped") |>
+  add_footnote(
+    label = c("Depth was measured in millimeters."),
+    notation = "none",
+    threeparttable = TRUE
+  )
+```
+
+# Big 10 Academic Alliance: Love Data Week {#sec-btaa}
+
+The Big 10 Academic Alliance holds a data visualization competition during Love Data Week each February. Students are given a data set and asked to build a visualization from it. The official data for this year is NCAA Women's Basketball, covering team box scores going back to the 2006 season.
+
+I wanted to know whether women's college basketball has shifted toward the three-point shot the way the professional game has. To check this I totaled three-point attempts and all field goal attempts for each season, then expressed threes as a share of all attempts.
+
+```{r}
+#| label: btaaWrangle
+
+# Load Data ----
+team_box <- read_csv(file = "team_box.csv")
+
+# Wrangle Data ----
+## Build season-level totals of three-point attempts and all field goal
+## attempts, then express threes as a share of all attempts. Rows missing
+## either attempt count are dropped so the numerator and denominator always
+## come from the same games.
+threePointShare <- team_box |>
+  filter(
+    !is.na(three_point_field_goals_attempted),
+    !is.na(field_goals_attempted)
+  ) |>
+  group_by(season) |>
+  summarise(
+    team_games = n(),
+    three_attempts = sum(three_point_field_goals_attempted),
+    all_attempts = sum(field_goals_attempted)
+  ) |>
+  mutate(
+    three_point_share = three_attempts / all_attempts * 100
+  )
+```
+
+As @fig-threePoint shows the shift.
+
+```{r}
+#| label: fig-threePoint
+#| fig-cap: "Three-Point Attempts as a Share of All Field Goal Attempts, NCAA Women's Basketball"
+#| fig-pos: H
+#| fig-height: 5
+#| fig-alt: !expr get_alt_text(get_last_plot())
+
+# Make the Plot ----
+## Seasons before 2014 are dropped: ESPN's coverage in those years ranges
+## from 10 to 1,184 team-games, too sparse for a stable season estimate.
+threePointShare |>
+  filter(team_games >= 3000) |>
+  ggplot(
+    mapping = aes(
+      x = season,
+      y = three_point_share
+    )
+  ) +
+  geom_line(
+    color = psuPalette[1],
+    linewidth = 0.9
+  ) +
+  geom_point(
+    color = psuPalette[1],
+    size = 3
+  ) +
+  labs(
+    x = "Season",
+    y = "Three-point attempts (% of all field goal attempts)",
+    caption = "Source: NCAA Women's Basketball data",
+    alt = "Line chart showing N C A A women's basketball three-point attempts rising from about 28.6% of field goal attempts in 2014 to about 34% in 2026."
+  ) +
+  theme_bw() +
+  theme(
+    text = element_text(size = 14)
+  )
+```
+
+**Long Description**
+
+A line chart shows three-point attempts as a share of all field goal attempts in N C A A women's college basketball by season, from 2014 through 2026. Dark blue circular markers connected by a line rise overall from about 28.6% in 2014 to about 34% in 2026, with small declines in 2015, 2020, and 2022 and a flatter stretch from 2022 to 2024. The steepest increase is between 2016 and 2017. The horizontal axis represents seasons and the vertical axis shows three-point attempts as a percentage of all field goal attempts, ranging from about 28% to 34%. Seasons before 2014 are excluded because of sparse data coverage. A source credit appears below the chart.
+
+Women's college basketball has changed what a shot looks like: three-pointers rose from just under 29% of field goal attempts in 2014 to 34% in 2026, one in three shots instead of one in four. What makes this a real strategic shift rather than a scoring surge is that total attempts barely moved, holding near 58 per team-game, so teams aren't shooting more altogether, they're shooting from further out.
+
+# Monte Carlo Numerical Integration {#sec-monteCarlo}
+
+Numerical integration means evaluating a definite integral and getting a number out. Most calculus courses teach deterministic methods like Riemann sums, but randomness works too. Monte Carlo integration draws random points inside a rectangle that contains the curve, counts the proportion that land on or below the curve, and multiplies that proportion by the area of the rectangle.
+
+My assigned function is the probability density function for the Gaussian distribution, with a mean of 0 and a standard deviation of 1. The bounds of integration are -4 to 4 on the x-axis and 0 to 0.4 on the y-axis, which gives a rectangle with an area of 3.2. I ran the simulation at four resolutions so I could see how the estimate behaves as the number of points grows.
+
+```{r}
+#| label: monteCarloFunction
+
+#' Monte Carlo Coordinate Generator
+#'
+#' @description
+#' Randomly generates a set of coordinate pairs within a user-specified
+#' rectangular window for use in Monte Carlo numerical integration.
+#'
+#' @param n numeric The number of coordinate pairs to generate.
+#' @param xMin numeric The lower bound for x-coordinates.
+#' @param xMax numeric The upper bound for x-coordinates.
+#' @param yMin numeric The lower bound for y-coordinates.
+#' @param yMax numeric The upper bound for y-coordinates.
+#'
+#' @returns A data frame with n rows and two columns, x and y.
+#'
+#' @details
+#' Both coordinates are drawn from Uniform distributions over their
+#' respective bounds, so points are spread evenly across the rectangle.
+
+monteCarloPoints <- function(n, xMin, xMax, yMin, yMax) {
+
+  x <- runif(n = n, min = xMin, max = xMax)
+  y <- runif(n = n, min = yMin, max = yMax)
+
+  points <- data.frame(
+    x = x,
+    y = y
+  )
+
+  return(points)
+}
+```
+
+```{r}
+#| label: monteCarloSetup
+
+# Set Bounds ----
+xMin <- -4
+xMax <- 4
+yMin <- 0
+yMax <- 0.4
+
+rectangleArea <- (xMax - xMin) * (yMax - yMin)
+```
+
+```{r}
+#| label: monteCarloPlots
+
+# n = 10 ----
+mcData10 <- monteCarloPoints(
+  n = 10,
+  xMin = xMin,
+  xMax = xMax,
+  yMin = yMin,
+  yMax = yMax
+) |>
+  mutate(
+    curveValue = dnorm(x, mean = 0, sd = 1),
+    flag = ifelse(
+      test = y <= curveValue,
+      yes = "on/below",
+      no = "above"
+    )
+  )
+
+estimate10 <- mean(mcData10$flag == "on/below") * rectangleArea
+
+plot10 <- ggplot(
+  data = mcData10,
+  mapping = aes(
+    x = x,
+    y = y,
+    color = flag
+  )
+) +
+  geom_point(size = 1) +
+  stat_function(
+    fun = dnorm,
+    args = list(mean = 0, sd = 1),
+    xlim = c(-4, 4),
+    color = psuPalette[1],
+    linewidth = 1
+  ) +
+  scale_color_manual(
+    values = c("above" = psuPalette[2], "on/below" = psuPalette[8])
+  ) +
+  labs(
+    x = "x",
+    y = "y",
+    color = "flag",
+    title = "n = 10",
+    caption = paste("Est. Numerical Integration:", round(estimate10, 4))
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom"
+  )
+
+# n = 100 ----
+mcData100 <- monteCarloPoints(
+  n = 100,
+  xMin = xMin,
+  xMax = xMax,
+  yMin = yMin,
+  yMax = yMax
+) |>
+  mutate(
+    curveValue = dnorm(x, mean = 0, sd = 1),
+    flag = ifelse(
+      test = y <= curveValue,
+      yes = "on/below",
+      no = "above"
+    )
+  )
+
+estimate100 <- mean(mcData100$flag == "on/below") * rectangleArea
+
+plot100 <- ggplot(
+  data = mcData100,
+  mapping = aes(
+    x = x,
+    y = y,
+    color = flag
+  )
+) +
+  geom_point(size = 1) +
+  stat_function(
+    fun = dnorm,
+    args = list(mean = 0, sd = 1),
+    xlim = c(-4, 4),
+    color = psuPalette[1],
+    linewidth = 1
+  ) +
+  scale_color_manual(
+    values = c("above" = psuPalette[2], "on/below" = psuPalette[8])
+  ) +
+  labs(
+    x = "x",
+    y = "y",
+    color = "flag",
+    title = "n = 100",
+    caption = paste("Est. Numerical Integration:", round(estimate100, 4))
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom"
+  )
+
+# n = 1000 ----
+mcData1000 <- monteCarloPoints(
+  n = 1000,
+  xMin = xMin,
+  xMax = xMax,
+  yMin = yMin,
+  yMax = yMax
+) |>
+  mutate(
+    curveValue = dnorm(x, mean = 0, sd = 1),
+    flag = ifelse(
+      test = y <= curveValue,
+      yes = "on/below",
+      no = "above"
+    )
+  )
+
+estimate1000 <- mean(mcData1000$flag == "on/below") * rectangleArea
+
+plot1000 <- ggplot(
+  data = mcData1000,
+  mapping = aes(
+    x = x,
+    y = y,
+    color = flag
+  )
+) +
+  geom_point(size = 1) +
+  stat_function(
+    fun = dnorm,
+    args = list(mean = 0, sd = 1),
+    xlim = c(-4, 4),
+    color = psuPalette[1],
+    linewidth = 1
+  ) +
+  scale_color_manual(
+    values = c("above" = psuPalette[2], "on/below" = psuPalette[8])
+  ) +
+  labs(
+    x = "x",
+    y = "y",
+    color = "flag",
+    title = "n = 1000",
+    caption = paste("Est. Numerical Integration:", round(estimate1000, 4))
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom"
+  )
+
+# n = 10000 ----
+mcData10000 <- monteCarloPoints(
+  n = 10000,
+  xMin = xMin,
+  xMax = xMax,
+  yMin = yMin,
+  yMax = yMax
+) |>
+  mutate(
+    curveValue = dnorm(x, mean = 0, sd = 1),
+    flag = ifelse(
+      test = y <= curveValue,
+      yes = "on/below",
+      no = "above"
+    )
+  )
+
+estimate10000 <- mean(mcData10000$flag == "on/below") * rectangleArea
+
+plot10000 <- ggplot(
+  data = mcData10000,
+  mapping = aes(
+    x = x,
+    y = y,
+    color = flag
+  )
+) +
+  geom_point(size = 1) +
+  stat_function(
+    fun = dnorm,
+    args = list(mean = 0, sd = 1),
+    xlim = c(-4, 4),
+    color = psuPalette[1],
+    linewidth = 1
+  ) +
+  scale_color_manual(
+    values = c("above" = psuPalette[2], "on/below" = psuPalette[8])
+  ) +
+  labs(
+    x = "x",
+    y = "y",
+    color = "flag",
+    title = "n = 10000",
+    caption = paste("Est. Numerical Integration:", round(estimate10000, 4))
+  ) +
+  theme_bw() +
+  theme(
+    legend.position = "bottom"
+  )
+```
+
+@fig-monteCarlo shows the simulation at four resolutions.
+
+```{r}
+#| label: fig-monteCarlo
+#| fig-cap: "Monte Carlo Numerical Integration of the Standard Normal Density at Four Resolutions"
+#| fig-pos: H
+#| fig-height: 8
+#| fig-alt: "Four scatter plots compare Monte Carlo integration estimates for sample sizes from 10 to 10,000, showing points above and on or below a dark blue bell-shaped curve."
+
+# Combine into a Small Multiple ----
+plot10 + plot100 + plot1000 + plot10000 +
+  plot_layout(ncol = 2)
+```
+
+**Long Description**
+
+A 2-by-2 grid of scatter plots shows points sampled within the x-range -4 to 4 and y-range 0 to 0.4, alongside a dark blue, bell-shaped curve. The panels use sample sizes of 10, 100, 1,000, and 10,000. Magenta points are labeled "above," and green points "on/below" the curve. As the number of points increases, the plot fills in more densely. The estimated numerical integration values shown beneath the panels are 1.92, 0.704, 1.0912, and 0.9859, respectively.
+
+I think that the exact answer is 1. We can see that as n increases, meaning a larger sample size, the numerical integration estimate tends to converge to 1. If someone only saw one panel of one plot they would not be able to identify this pattern or trend. The small multiple is what allows us to see the convergence across four different resolutions.
+
+# Planning and Prompting GenAI Tools {#sec-genAI}
+
+This section uses data from a longitudinal study that followed 31 women over four years. Calcium in the ulna of each woman's dominant arm was measured by photon absorptiometry at the start of the study and once a year after that, giving four measurements per woman. Fifteen of the women received no special treatment and make up the null treatment group. The other sixteen received help with their diet and completed a regular exercise program, making up the diet/exercise group.
+
+The data as provided are not tidy. The file has eight columns, the first four for the null group and the second four for the diet/exercise group. The treatment group is carried only by which columns a value sits in, and the same four column names are repeated twice. There is no identifier for any individual woman.
+
+I gave the same raw file to Claude twice: once with the plan below, and once with no plan at all. The two results are compared at the end of this section.
+
+## My Plan
+
+**Goal**
+
+Tidy the calcium data and create a plot that shows how ulnar calcium measurements changed over four years for the two treatment groups.
+
+Sub-goals:
+
+1.  Get the data into tidy form, with one row per woman per measurement occasion.
+2.  Recover the treatment group, which is currently encoded only by column position.
+3.  Give each woman a unique identifier that holds across all four of her measurements.
+4.  Plot calcium against time, distinguishing the two treatment groups, so that change over time can be compared between them.
+
+**Needs**
+
+Nouns: calcium data file, woman, subject id, treatment group, null treatment group, diet/exercise treatment group, measurement occasion, year, ulnar calcium level, data frame, framework, mapping, geometry, line, points, color, legend, labels, title.
+
+Verbs: read, split, label, rename, bind, pivot, convert, check, plot, map, color, render.
+
+**Steps**
+
+1.  Read the CSV. The header repeats y0, y1, y2, y3 twice, so the eight columns will need repaired or renamed to be unique.
+2.  Split the data frame into two halves: columns 1 through 4 are the null treatment group, columns 5 through 8 are the diet/exercise group.
+3.  Add a group column to each half recording which treatment it represents, and a subject column giving each woman a unique identifier that will stay with her across all four measurements.
+4.  Rename the measurement columns in both halves to a common set of names then bind the two halves into one df (data frame).
+5.  Remove the placeholder row left over from the unequal group sizes.
+6.  Check the result: there should be 31 women, 15 in the null group and 16 in the diet/exercise group.
+7.  Pivot longer so that measurement occasion becomes a variable and calcium becomes a single column.
+8.  Convert the measurement labels into a numeric or ordered time variable (Initial, Year 1, Year 2, Year 3).
+9.  Check again: 31 women times 4 occasions should give 124 rows.
+10. Build the plot: map time to x, calcium to y, subject to the group aesthetic so each woman gets her own line, and treatment group to color. Add a layer showing the group means over the individual lines so both the overall trend and the individual variation are visible.
+11. Set axis labels, a legend label, and a title that names the measurement and the study context.
+
+## Plan-Informed Response
+
+I gave Claude the raw `calcium.csv` file along with the plan above and asked it to carry the plan out. @fig-planInformed shows the plot it produced.
+
+![Plan-informed response](calcium_plot.png){#fig-planInformed fig-alt="Line chart of ulnar calcium for 31 women across four annual measurements, with thin lines for individual women and thick lines for the null and diet/exercise group means."}
+
+The response reported that the plan ran end to end in R using the tidyverse, and that both checks passed: 31 women, 15 in the null group and 16 in the diet/exercise group, and 124 rows after pivoting. The original CSV was not modified.
+
+It also raised three problems with my plan:
+
+- The plot I asked for compares change between groups poorly. Women differ from each other by far more than any one woman changes over time, and the null group starts about 3 units higher. The mean lines meet at Year 3, which reads as no difference, but the change from baseline says otherwise. The null group falls 7.6 units while the diet/exercise group falls 4.8. Plotting each woman's change from her own baseline would show this directly.
+- The Year 3 drop looks suspicious. Both groups are flat for three occasions and then fall about 7 units in nearly every woman, including the controls. That pattern is at least as consistent with a change in measurement or calibration as with real bone loss.
+- Four years does not match the data. There are four measurements spanning three years, from the initial measurement to Year 3.
+
+The verbatim text of the response was:
+
+> The plan ran end to end in R (tidyverse), and both checks passed: 31 women (15 null, 16 diet/exercise) and 124 rows. The original CSV is unchanged.
+>
+> The plan has three weak spots:
+>
+> 1.  **The plot is poor at comparing change between groups.** Women differ from each other by far more (roughly 50 to 87) than any one woman changes, and the null group starts about 3 units higher (72.4 vs 69.3). The mean lines meet at Year 3, which reads as “no difference”, but the change from baseline says otherwise:
+>
+>     | Mean change from Initial | Year 1 | Year 2 | Year 3 |
+>     |--------------------------|--------|--------|--------|
+>     | Null                     | +0.9   | +0.1   | −7.6   |
+>     | Diet/exercise            | +1.4   | +1.9   | −4.8   |
+>
+>     Plotting each woman’s change from her own baseline would show this directly. This is descriptive only, with no test behind it.
+>
+> 2.  **The Year 3 drop looks suspicious.** Both groups are flat for three occasions, then fall about 7 units, in nearly every woman including the controls. That pattern is at least as consistent with a measurement or calibration change as with real bone loss. I can’t tell which from the data, so don’t interpret it as physiology without checking the source.
+>
+> 3.  **“Four years” does not match the data.** There are four measurements spanning three years (Initial to Year 3). A [paper that reuses this dataset](https://www.ism.ac.jp/editsec/aism/pdf/s10463-024-00900-1_suppl1.pdf) describes it the same way: four time points at 0, 1, 2 and 3 years, with a control group of 15 and a treated group of 16, attributed to Johnson & Wichern (2007). I titled the plot “at four annual measurements” instead of “over four years”. [ism](https://www.ism.ac.jp/editsec/aism/pdf/s10463-024-00900-1_suppl1.pdf)
+>
+> 4.  I made two small implementation choices:
+>
+> 5.  **Placeholder row:** I dropped only the row where all four values are blank, not any row with a blank, so a real woman with one missed visit would not be deleted. No such case exists here.
+>
+> 6.  **Units:** your description gives none, so the y-axis label names the method only.
+>
+> Files are in /mnt/user-data/outputs:
+>
+> - calcium_plot.png
+>
+> - calcium_tidy.R
+>
+> - calcium_tidy.csv
+
+## Generic Prompt Response
+
+The provided response used the prompt "Create a data visualization that will help me understand these data" with no plan and no context beyond the file itself. @fig-genericOne and @fig-genericTwo show the two images produced.
+
+![Generic prompt response, group means view](ClaudePlot1.png){#fig-genericOne fig-alt="Line chart of two group means across four measurement occasions, labeled Group A and Group B."}
+
+![Generic prompt response, individual lines view](ClaudePlot2.png){#fig-genericTwo fig-alt="Line chart showing individual trajectories for 31 participants across four measurement occasions, with group mean lines overlaid."}
+
+The verbatim text of the response was:
+
+> Here's what stands out in the data:
+>
+> Both groups follow the same pattern -- values stay relatively stable across the first three waves (y0 to y1 to y2), then drop noticeably at the final measurement (y3). This sharp decline at y3 is the dominant signal.
+>
+> Group A starts slightly higher (baseline mean \~72.4 vs. \~69.3 for Group B), but both groups converge to nearly identical final values (\~64.8 and \~64.5). That convergence is interesting -- Group A drops about 7.5 points while Group B drops about 4.8.
+>
+> There's substantial individual variation -- hit the "Individual lines" toggle to see this. Some participants stay high throughout, others are consistently low, and a few show unusual trajectories (one in Group A actually rises at y3 while most fall).
+>
+> If you can share what the groups represent (e.g., treatment vs. control, or different diets/supplements) and what's being measured, I can dig into the statistics more precisely -- things like whether the group difference at y3 is significant, or which individuals are outliers.
+
+The response was generated by Claude Sonnet 4.6 Extended on March 31, 2026.
+
+## Comparing the Two Responses
+
+Both prompts analyzed the same data, but only the plan-informed run understood what it meant. Without context, the tool labeled the groups A and B, called the subjects participants, and identified a 7.5 versus 4.8-point decline without knowing it represented calcium loss in women’s ulna bones. It found the pattern but could not interpret the treatment effect.
+
+The outputs also differed. The generic run produced an interactive plot with no code or reproducible data. The plan-informed run returned an R script, tidied CSV, and static plot, along with the requested checks.
+
+Most importantly, the plan-informed run challenged the analysis itself, showing that between-woman variation masked differences in change from individual baselines. The generic run had no analytical plan to critique.
+
+# Reflection {#sec-reflection}
+
+The thing I have learned that I did not expect is how much of data analysis happens before any code gets written. Planning felt like busywork at the start of the semester, but the calcium data in @sec-genAI made the point better than anything else could. Both runs used the same tool on the same file. The one with a plan found the duplicate column names, recovered the treatment groups that were only encoded by column position, and told me where my own plan was wrong. The one without a plan produced something that looked finished and meant nothing.
+
+I also learned that a visualization can mislead without containing a single wrong number. My first diamonds plot in HW #3.4 made Ideal cut look dominant, but that was only because Ideal was drawn last and sat on top of everything else. The fix was sampling and transparency, not new data.
+
+{{< pagebreak >}}
+
+# Code Appendix
+
+```{r codeAppend, ref.label=knitr::all_labels(), echo=TRUE, eval=FALSE}
+```
+
+{{< pagebreak >}}
+
+# GenAI Appendix
+
+## Alt Text and Long Description Generation
+
+I used the ASU Image Accessibility AI Tool on 11/8/26, which uses the GPT-4o model by OpenAI. I provided a PNG version of the plot shown in @fig-threePoint and provided the following additional details: This is a line plot of NCAA Women's Basketball data showing three-point attempts as a percentage of all field goal attempts, by season, from 2014 to 2026. Each point is one season, aggregated across all teams and games. Seasons before 2014 are excluded because of sparse data coverage. The share rises from about 28.6% to about 34%. I received the following verbatim results:
+
+- **Alt Text:** Line chart showing NCAA women's basketball three-point attempts rising from about 28.6% of field goal attempts in 2014 to about 34% in 2026.
+- **Long Description:** A line chart shows the share of three-point attempts among all field goal attempts in NCAA women's college basketball by season, from 2014 through 2026. Dark blue circular markers connected by a line rise overall from about 28.6% in 2014 to about 34% in 2026, with small declines in 2015, 2020, and 2022. The steepest increase is between 2016 and 2017. The chart has a white background with light gray gridlines; the horizontal axis represents seasons and the vertical axis shows three-point attempts as a percentage of all field goal attempts. A source credit appears below the chart.
+
+I reviewed and edited both outputs before including them in @sec-btaa.
+
+I used the ASU Image Accessibility AI Tool on 11/9/26, which uses the GPT-4o model by OpenAI. I provided a PNG version of the plot shown in @fig-monteCarlo and provided the following additional details: This is a set of four scatter plots in a 2x2 grid showing Monte Carlo numerical integration of the standard normal density function over x from -4 to 4, with y from 0 to 0.4. Each panel uses a different number of randomly generated points: 10, 100, 1,000, and 10,000. A dark blue curve shows the normal density. Points above the curve are red, points on or below are green. The proportion on or below, multiplied by the rectangle area of 3.2, estimates the integral, which is reported beneath each panel. I received the following verbatim results:
+
+- **Alt Text:** Four scatter plots compare Monte Carlo integration estimates for sample sizes from 10 to 10,000, showing points above and on or below a dark blue bell-shaped curve.
+- **Long Description:** A 2-by-2 grid of scatter plots shows points sampled within the x-range -4 to 4 and y-range 0 to 0.4, alongside a dark blue, bell-shaped curve. The panels use sample sizes of 10, 100, 1,000, and 10,000. Magenta points are labeled "above," and green points "on/below" the curve. As the number of points increases, the plot fills in more densely. The estimated numerical integration values shown beneath the panels are 1.92, 0.704, 1.0912, and 0.9859, respectively.
+
+I reviewed and edited both outputs before including them in @sec-monteCarlo.
+
+## Calcium Data Analysis
+
+The plan-informed and generic genAI responses used in @sec-genAI are documented in that section. I used Anthropic Claude on 11/20/26 for both the plan-informed response in \@sec-genAI and for help drafting portions of this document. The generic prompt response was provided by the course.
