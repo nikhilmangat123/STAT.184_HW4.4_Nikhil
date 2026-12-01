@@ -1,28 +1,46 @@
-# Project Title
-
-Write a 1-2 sentences that quickly and clearly convey what your repo is for.
+# HW #4.4: Reproducible Analysis Document
 
 ## Overview
 
-Expand on those introductory sentences with a brief but informative description of your project's purpose and goals. This section should help visitors decide whether they should dig deeper into your repo/project.
+This repo contains my HW #4.3 reproducible analysis document, created with
+Quarto and rendered to PDF. The document covers descriptive statistics for
+diamond dimensions by clarity, my Big Ten Academic Alliance (BTAA) Love Data
+Week visualization, Monte Carlo numerical integration of the standard normal
+density, a comparison of plan-based and generic prompts to a genAI tool, and a
+reflection on what I have grepped.
 
-### Interesting Insight (Optional)
+The repo itself serves as my HW #4.4 submission, demonstrating version control
+with Git, GitHub, and GitHub Desktop.
 
-This is optional but highly recommended. You'll include one interesting insight from your project as part of the README. This insight is most effective when you include a visual. Keep in mind that this visual must be included as an image file (e.g., JPG, PNG, etc.). You can export plots created with `{ggplot2}` by using the function `ggsave`.
+## Interesting Insight
+
+Giving Claude a prompt built from my own plan produced far better output than
+the generic prompt. The quality of genAI output
+depended heavily on the quality of the planning behind the prompt.
 
 ## Data Sources and Acknowledgements
 
-Be sure to list where you got any data used within the project. Be sure to acknowledge any one whose work or elements you're drawing upon.
+- The diamonds data set from the {ggplot2} R package.
+- NCAA Women's Basketball team box score data (team_box.csv) from wehoop /
+  ESPN, provided through the BTAA Love Data Week Data Viz Championship.
+- The calcium data was provided by Neil Hatfield.
+- Data for the Monte Carlo section was simulated.
 
 ## Current Plan
 
-Provide some information about what you intend to doe with the project. You can additionally refer the visitor to your detailed plan document.
+All elements of the plan are complete. For details, see
+Plan for HW4.4.docx.
 
 ## Repo Structure
 
-Use this section to explain the structure of your repo. This should help visitors quickly figure out where they should look to find certain elements. Further, you can use this space to highlight and briefly explain important/key files in the repo.
+Most files live at the top level of this repo:
 
+- [QMD file name].qmd: the Quarto source document
+- [PDF file name].pdf: the rendered document I submitted
+- Plan for HW4.4.docx: the plan for HW #4.3 and this repo
+- Data files and R scripts used by the QMD
+- images/: images used in the QMD
 
 ## Authors
 
-Give information about who are the authors of the project and how people can get in touch if they have questions.
+Nikhil Mangat, nsm5498@psu.edu
